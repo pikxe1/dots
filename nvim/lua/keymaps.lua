@@ -256,6 +256,11 @@ for key, pair in pairs({
     ["{"] = { "{", "}" },
 }) do
     map("v", key, function()
+        -- Mappings run before vim.on_key(), so handle MultiCursor Ctrl+D replacement here to skip surrounding.
+        if vim.b.replace_occurrences then
+            vim.api.nvim_feedkeys("c" .. key, "ni", false)
+            return
+        end
         surround_selection(pair[1], pair[2])
     end, { desc = "Surround selection with " .. pair[1] .. pair[2] })
 end
@@ -363,8 +368,9 @@ vim.keymap.set("n", "<Esc>", function()
         return
     end
 
+    vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace("nvim.multicursor"), 0, -1)
     vim.cmd("nohlsearch")
     vim.cmd("echo ''")
 end, {
-    desc = "Close diff or clear search highlight and message",
+    desc = "Close diff or clear multicursors, search highlight and message",
 })
